@@ -50,11 +50,18 @@ class YoudaoNoteDelete(object):
         self.cloud_files = set()
         self.cloud_dirs = set()
 
-    def _get_local_file_path(self, file_id, file_name, local_dir):
+    def _get_local_file_path(self, file_id, file_name, local_dir, create_time=None):
         """
         按 pull.py 的规则推算云端文件在本地对应的路径
         """
         file_name = self.puller._optimize_file_name(file_name)
+        # 与 pull.py 一致：按创建时间给文件名加 yyyyMMdd- 前缀
+        if self.puller.prefix_create_date and create_time:
+            create_date = datetime.fromtimestamp(create_time).strftime("%Y%m%d")
+            prefix = "{}-".format(create_date)
+            if not file_name.startswith(prefix):
+                name_without_ext, ext = os.path.splitext(file_name)
+                file_name = "{}{}{}".format(prefix, name_without_ext, ext)
         youdao_file_suffix = os.path.splitext(file_name)[1]
         file_type = self.puller._judge_type(file_id, youdao_file_suffix)
         if file_type != pull.FileType.OTHER:
@@ -90,7 +97,10 @@ class YoudaoNoteDelete(object):
                 self.cloud_dirs.add(sub_dir)
                 self.collect_cloud_entries(file_id, sub_dir)
             else:
-                self.cloud_files.add(self._get_local_file_path(file_id, name, local_dir))
+                create_time = file_entry.get("createTimeForSort")
+                self.cloud_files.add(
+                    self._get_local_file_path(file_id, name, local_dir, create_time)
+                )
 
     def _should_skip_dir(self, dir_path):
         """跳过图片/附件目录以及备份目录"""

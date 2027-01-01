@@ -138,7 +138,8 @@ pip install -r requirements.txt
     "local_dir": "",
     "ydnote_dir": "",
     "smms_secret_token": "",
-    "is_relative_path": true
+    "is_relative_path": true,
+    "prefix_create_date": true
 }
 ```
 
@@ -146,6 +147,7 @@ pip install -r requirements.txt
 * `ydnote_dir`：选填，有道云笔记指定导出文件夹名，不填则导出所有文件
 * `smms_secret_token`：选填， [SM.MS](https://sm.ms) 的 `Secret Token`（注册后 -> Dashboard -> API Token），用于上传笔记中有道云图床图片到 SM.MS 图床，不填则只下载到本地（`youdaonote-images` 文件夹），`Markdown` 中使用本地链接
 * `is_relative_path`：选填，在 MD 文件中图片 / 附件是否采用相对路径展示，不填或 false 为绝对路径，true 为相对路径    
+* `prefix_create_date`：选填，是否为导出的文件名加上创建日期前缀（`yyyyMMdd-文件名.md`），方便按创建时间排序查看，不填或 false 为不加，true 为加（开启后需配合 `delete.py` 清理旧的无前缀文件）
 
 示例：
 

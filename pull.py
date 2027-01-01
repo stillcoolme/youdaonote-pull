@@ -10,6 +10,7 @@ import sys
 import time
 import traceback
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from enum import Enum
 from typing import Tuple
 
@@ -52,6 +53,7 @@ class YoudaoNotePull(object):
         self.youdaonote_api = None
         self.smms_secret_token = None
         self.is_relative_path = None  # 是否使用相对路径
+        self.prefix_create_date = False  # 是否给文件名加 yyyyMMdd- 创建日期前缀
 
     def _covert_config(self, config_path=None) -> Tuple[dict, str]:
         """
@@ -77,7 +79,7 @@ class YoudaoNotePull(object):
             )
 
         key_list = ["local_dir", "ydnote_dir", "smms_secret_token", "is_relative_path"]
-        if key_list != list(config_dict.keys()):
+        if not all(key in config_dict for key in key_list):
             return (
                 {},
                 "请检查「config.json」的 key 是否分别为 local_dir, ydnote_dir, smms_secret_token, is_relative_path",
@@ -149,6 +151,7 @@ class YoudaoNotePull(object):
             return "", error_msg
         self.smms_secret_token = config_dict["smms_secret_token"]
         self.is_relative_path = config_dict["is_relative_path"]
+        self.prefix_create_date = config_dict.get("prefix_create_date", False)
         return self._get_ydnote_dir_id(ydnote_dir=config_dict["ydnote_dir"])
 
     def _judge_type(self, file_id, youdao_file_suffix) -> Enum:
@@ -254,6 +257,13 @@ class YoudaoNotePull(object):
         :return:
         """
         file_name = self._optimize_file_name(file_name)
+        # 按创建时间给文件名加 yyyyMMdd- 前缀，方便按时间排序查看
+        if self.prefix_create_date and create_time:
+            create_date = datetime.fromtimestamp(create_time).strftime("%Y%m%d")
+            prefix = "{}-".format(create_date)
+            if not file_name.startswith(prefix):
+                name_without_ext, ext = os.path.splitext(file_name)
+                file_name = "{}{}{}".format(prefix, name_without_ext, ext)
         youdao_file_suffix = os.path.splitext(file_name)[1]  # 笔记后缀
         original_file_path = os.path.join(local_dir, file_name).replace(
             "\\", "/"
