@@ -111,6 +111,11 @@ class YoudaoNotePull(object):
         :return: dir_id, error_msg
         """
         root_dir_info = self.youdaonote_api.get_root_dir_info_id()
+        if "fileEntry" not in root_dir_info:
+            message = root_dir_info.get("message", root_dir_info)
+            return "", "获取有道云笔记根目录失败，Cookies 可能已过期，请重新获取并更新 cookies.json（接口返回：{}）".format(
+                message
+            )
         root_dir_id = root_dir_info["fileEntry"]["id"]
 
         # 如果不指定文件夹，取根目录 ID
@@ -330,7 +335,7 @@ class YoudaoNotePull(object):
                 logging.info("此 note 笔记应该为 17 年以前新建，格式为 html，将转换为 Markdown ...")
                 YoudaoNoteConvert.covert_html_to_markdown(file_path)
             except Exception as e:
-                logging.info("note 笔记转换 MarkDown 失败，将跳过", repr(e))
+                logging.info("note 笔记转换 MarkDown 失败，将跳过，错误提示：%s", repr(e))
         elif file_type == FileType.JSON:
             YoudaoNoteConvert.covert_json_to_markdown(file_path)
 
@@ -371,7 +376,7 @@ if __name__ == "__main__":
         sys.exit(1)
     # 链接错误等异常
     except Exception as err:
-        logging.info("Cookies 可能已过期！其他错误：", format(err))
+        logging.info("Cookies 可能已过期！其他错误：%s", format(err))
         traceback.print_exc()
         logging.info("已终止执行")
         sys.exit(1)
